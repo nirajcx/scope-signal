@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..db.models import EvidenceChunk
 from .embeddings import Embedder, get_embedder
+from .reranker import Reranker, get_reranker
 
 
 @dataclass(frozen=True)
@@ -49,10 +50,14 @@ def retrieve_project_chunks(
     project_id: str,
     query: str,
     embedder: Embedder | None = None,
+    reranker: Reranker | None = None,
     top_k: int = 5,
+    candidate_k: int | None = None,
 ) -> list[RetrievedChunk]:
-    """Retrieve the top-k matching chunks strictly inside the authorized project."""
+    """Retrieve and rerank top-k matching chunks strictly inside the authorized project."""
     active_embedder = embedder or get_embedder()
+    active_reranker = reranker if reranker is not None else get_reranker()
+    fetch_k = candidate_k or (max(top_k * 4, 20) if active_reranker else top_k)
     query_vec = active_embedder.embed_query(query)
 
     bind = db.get_bind()
@@ -65,10 +70,10 @@ def retrieve_project_chunks(
                 EvidenceChunk.embedding.is_not(None),
             )
             .order_by(distance.asc())
-            .limit(top_k)
+            .limit(fetch_k)
         )
         rows = db.execute(stmt).all()
-        return [
+        candidates = [
             RetrievedChunk(
                 chunk_id=chunk.id,
                 file_id=chunk.file_id,
@@ -81,6 +86,9 @@ def retrieve_project_chunks(
             )
             for chunk, dist in rows
         ]
+        if active_reranker is not None and len(candidates) > 1:
+            return active_reranker.rerank(query, candidates, top_k=top_k)
+        return candidates[:top_k]
 
     chunks = db.scalars(
         select(EvidenceChunk).where(
@@ -97,7 +105,7 @@ def retrieve_project_chunks(
         )
         scored.append((sim, chunk))
     scored.sort(key=lambda item: item[0], reverse=True)
-    return [
+    candidates = [
         RetrievedChunk(
             chunk_id=chunk.id,
             file_id=chunk.file_id,
@@ -108,5 +116,8 @@ def retrieve_project_chunks(
             metadata=chunk.metadata_json or {},
             score=round(float(score), 4),
         )
-        for score, chunk in scored[:top_k]
+        for score, chunk in scored[:fetch_k]
     ]
+    if active_reranker is not None and len(candidates) > 1:
+        return active_reranker.rerank(query, candidates, top_k=top_k)
+    return candidates[:top_k]

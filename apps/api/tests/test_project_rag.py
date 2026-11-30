@@ -8,6 +8,8 @@ from langchain_core.messages import AIMessage
 
 from scopesignal.main import create_app
 from scopesignal.rag.chunker import chunk_sections, extract_text
+from scopesignal.rag.reranker import LexicalReranker
+from scopesignal.rag.retrieval import RetrievedChunk
 
 
 def _signup(client: TestClient, email: str) -> dict[str, str]:
@@ -34,8 +36,37 @@ def test_chunk_sections_preserves_paragraphs() -> None:
     assert all(c.embed_text.startswith("File: addendum.txt") for c in chunks)
 
 
+def test_reranker_reorders_candidates() -> None:
+    chunks = [
+        RetrievedChunk(
+            chunk_id="c1",
+            file_id="f1",
+            source_id=None,
+            filename="notes.txt",
+            chunk_index=0,
+            content="General meeting schedule for Tuesday.",
+            metadata={},
+            score=0.80,
+        ),
+        RetrievedChunk(
+            chunk_id="c2",
+            file_id="f2",
+            source_id=None,
+            filename="addendum.txt",
+            chunk_index=0,
+            content="WhatsApp receipt template is included in Phase 1.",
+            metadata={},
+            score=0.75,
+        ),
+    ]
+    reranked = LexicalReranker().rerank("WhatsApp receipt phase 1", chunks, top_k=1)
+    assert len(reranked) == 1
+    assert reranked[0].chunk_id == "c2"
+
+
 def test_upload_embedding_progress_and_project_chat(monkeypatch) -> None:
     monkeypatch.setenv("EMBEDDING_PROVIDER", "mock")
+    monkeypatch.setenv("RERANKER_PROVIDER", "mock")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
 
     with TestClient(create_app()) as client:
