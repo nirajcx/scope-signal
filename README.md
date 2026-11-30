@@ -4,7 +4,9 @@ ScopeSignal is an evidence-first copilot for freelancers, agencies and project m
 
 ## Working today
 
-An offline fixture explorer serves seven synthetic case snapshots across two projects. Select a snapshot to inspect its client message and exact source excerpts. The Docker API reads snapshots from PostgreSQL. Native fixture mode reads the same validated records from disk. Recommendations, retrieval, durable review and downstream tasks are planned.
+The signed-in workspace supports private projects, reviewer membership, versioned source excerpts, manual recommendations, revision history and approval-driven tasks. A separate fixture explorer demonstrates seven synthetic snapshots. Redis/Celery archives evidence to S3-compatible storage. Optional webhook delivery connects approved tasks to an idempotent receiver. Ranked retrieval, embeddings and model experiments are the learning track.
+
+Start with the [workspace walkthrough and RAG handoff](docs/workspace.md) and [checkpoint tracker](docs/checkpoints.md).
 
 ## Start with Docker
 
@@ -19,7 +21,7 @@ Open the [fixture explorer](http://127.0.0.1:3000). Compose runs the shadcn/ui w
 
 ## Native fixture development
 
-Use Python 3.12, uv, Node 24, npm and make. Local verification used Python 3.12.15, uv 0.12.23, Node 24.18.1 and npm 12.0.2. First-time installation needs registry access. Native fixture mode needs no database, API keys or downloaded models.
+Use Python 3.12, uv, Node 24, npm and make. Local verification used Python 3.12.15, uv 0.12.23, Node 24.18.1 and npm 12.0.2. First-time installation needs registry access. Native development uses an embedded SQLite workspace and local JSON demo fixtures. No model key is required.
 
 ```sh
 make setup
@@ -36,7 +38,7 @@ Open the [fixture explorer](http://127.0.0.1:3000). The [health endpoint](http:/
 
 ## 90-second walkthrough
 
-1. The explorer opens Kite & Loom’s WhatsApp request at snapshot `kl-r05-v1`. Read proposal § 3.2 and the planning notes. Additional channels need an estimate and WhatsApp was discussed for phase two.
+1. Create a website account, open **Fixture Explorer** in the workspace menu, and select Kite & Loom’s WhatsApp request at snapshot `kl-r05-v1`. Read proposal § 3.2 and the planning notes. Additional channels need an estimate and WhatsApp was discussed for phase two.
 2. Select WhatsApp confirmation at `kl-r05-v2`. The message is identical. A fourth record, the signed messaging addendum, now includes one template in phase one.
 3. Select Duplicate confirmation. Compare the client’s report with the separately recorded QA reproduction in KL-118.
 4. Open Birch Ferry’s Pilot confirmations. Its similar wording comes from a different signed proposal. Inspect the [before snapshot JSON](http://127.0.0.1:8000/api/cases/whatsapp-before) to see exactly what the UI receives.

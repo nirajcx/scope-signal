@@ -5,6 +5,8 @@ WORKDIR /srv/apps/api
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
 RUN uv sync --locked --no-dev
 ENV PATH="/srv/apps/api/.venv/bin:$PATH" PYTHONPATH=/srv/apps/api/src PYTHONDONTWRITEBYTECODE=1
+COPY apps/api/alembic.ini ./
+COPY apps/api/alembic ./alembic
 COPY apps/api/src ./src
 COPY fixtures/projects /srv/fixtures/projects
 USER nobody

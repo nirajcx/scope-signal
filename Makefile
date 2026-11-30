@@ -22,3 +22,9 @@ web-check:
 .PHONY: docker-check
 docker-check:
 	docker compose exec -T api python - < scripts/check-compose.py
+
+.PHONY: integration-check
+# Creates synthetic records in the selected Compose project.
+integration-check: docker-check
+	docker compose exec -T api python - < scripts/check-project-workflow.py
+	docker compose exec -T api python - < scripts/check-legacy-upgrade.py

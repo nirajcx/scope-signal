@@ -22,7 +22,7 @@ flowchart LR
 
 A case selection changes the URL query parameter. The Next.js server requests the summary list and one detail from the internal API address. A small client component filters case summaries by title, project or snapshot ID. Source excerpts render on the server. Database credentials stay in the database, seed and API containers.
 
-On first database initialization, infra/postgres creates the vector extension and fixture_snapshots. Each row stores the validated public response as JSONB and has a unique case ID and project/snapshot pair. This deliberately small read model preserves exactly what was visible at a revision. The importer validates all references within each project before opening one transaction. It accepts an identical replay and rejects a conflicting payload. The list query drops evidence and request fields in SQL. The detail query takes a bound case parameter. This local synthetic explorer has no authenticated tenancy boundary.
+On first database initialization, infra/postgres creates the vector extension and fixture_snapshots. Each row stores the validated public response as JSONB and has a unique case ID and project/snapshot pair. This deliberately small read model preserves exactly what was visible at a revision. The importer validates all references within each project before opening one transaction. It accepts an identical replay and rejects a conflicting payload. The list query drops evidence and request fields in SQL. The detail query takes a bound case parameter. These demo records are public. The private workspace uses separate member-scoped project routes, source rows and frozen review revisions.
 
 PostgreSQL owns structured records. pgvector adds vector columns and distance operators inside the same database, so future retrieval can share project filters and snapshot membership with text search. Enablement is implemented. Embedding generation, ranking and retrieval quality evaluation follow the lexical baseline. [pgvector documentation](https://github.com/pgvector/pgvector)
 
@@ -33,9 +33,9 @@ PostgreSQL owns structured records. pgvector adds vector columns and distance op
 3. The reviewer sees the recommendation, supporting excerpts and any clarification question. A new signed addendum creates a fresh revision so the earlier conclusion remains explainable.
 4. An authorized reviewer approves or rejects the current revision. Only a committed approval can enqueue downstream work. The transaction and retry rules below preserve that boundary.
 
-For example, the first WhatsApp revision would recommend an estimate. If the PM later approves the revised included decision after reading the signed addendum, the resulting work item is an implementation task. The running explorer demonstrates the evidence change; review and dispatch are planned.
+For example, the first WhatsApp revision would recommend an estimate. If the PM later approves the revised included decision after reading the signed addendum, the resulting work item is an implementation task. The fixture explorer demonstrates the evidence change. Private projects implement manual revisions, human approval, local tasks and optional webhook delivery.
 
-## Planned relational model
+## Workspace persistence
 
 | Record | Relationship and purpose |
 | --- | --- |
@@ -47,7 +47,7 @@ For example, the first WhatsApp revision would recommend an estimate. If the PM 
 
 ## Planned investigation
 
-PostgreSQL will persist projects, document versions, snapshot membership, delivery records, recommendation revisions, reviewer events and tasks. Extend the current SQLAlchemy mapping for these records and introduce Alembic for schema evolution. Derive project access from authenticated membership on the server and verify the request and revision belong to it. A supplied project ID alone grants no access.
+PostgreSQL persists project membership, source versions, frozen evidence IDs, revision outcomes and approved tasks. Extend the existing Alembic schema for ranked retrieval and model runs. Derive project access from authenticated membership on the server and verify the request and revision belong to it. A supplied project ID alone grants no access.
 
 Start retrieval with Postgres full-text search restricted to authorized project and snapshot membership before ranking. Evaluate pgvector with local sentence-transformers embeddings for paraphrase recall, then a cross-encoder for ordering the short list. Keep signed status, document identity, version, amendment target and applicability available for reasoning. Joining a meeting discussion to a proposal does not turn the discussion into a signed change.
 
@@ -61,10 +61,10 @@ The MCP Python SDK will expose read-only tools such as `search_scope_docs`, `get
 
 In the paired design a bounded synthesis step validates both sets of citations against the snapshot. Unresolved disagreement produces clarify with both accounts and a focused question for the PM. Neither design can call action tools.
 
-## Planned authorization transaction
+## Approval transaction and future agent integration
 
-A submitted request starts a draft revision. Investigation moves it to pending_review. Edits and newly attached evidence supersede the old revision and create a new one, preserving the original inputs, outputs and review trail. Approval, rejection and expiration are terminal for a pending revision. Reopening starts a fresh revision.
+A submitted private request starts a pending revision with a reviewer-authored proposal. A future investigator can contribute a recommendation before review. Edits and newly attached evidence supersede the old revision and create a new one, preserving the original inputs, outputs and review trail. Approval, rejection and expiration are terminal for a pending revision. Reopening starts a fresh revision.
 
 Within one database transaction, verify reviewer identity and project membership, lock the current request, and compare the posted revision with the still-pending active revision and expiry. A stale approval returns a conflict so the PM can reload. Store the approved decision, reviewer event, task or clarification follow-up, and any integration outbox row together. A unique constraint on request and approved revision permits one follow-up. A repeat of an identical approved command returns the stored result. Conflicting or expired commands create nothing.
 
-Route included to implementation, bug to defect triage, needs_estimate to estimation, and clarify to a PM question. Rejection and expiration record the transition without queuing work. A later n8n worker consumes committed outbox rows using the same idempotency key and records delivery receipts. Retry only through an idempotent destination or reconcile an uncertain delivery first.
+Route included to implementation, bug to defect triage, needs_estimate to estimation, and clarify to a PM question. Rejection and expiration record the transition without queuing work. The Celery dispatcher claims pending committed task rows and optionally sends a webhook with a stable idempotency key. Retry only through an idempotent destination or reconcile an uncertain delivery first.

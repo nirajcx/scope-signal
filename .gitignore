@@ -239,3 +239,6 @@ coverage/
 
 # Frontend source shares its directory name with Python installation output.
 !apps/web/lib/
+.local/
+test-results/
+playwright-report/

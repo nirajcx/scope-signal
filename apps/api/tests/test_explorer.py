@@ -7,17 +7,20 @@ from fastapi.testclient import TestClient
 from scopesignal.fixtures import PROJECTS, load_cases
 from scopesignal.main import create_app
 
-client = TestClient(create_app())
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(create_app())
 
 
-def test_health_and_unknown_case() -> None:
+def test_health_and_unknown_case(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
     response = client.get("/api/cases/missing")
     assert response.status_code == 404
     assert "missing" in response.json()["detail"]
 
 
-def test_snapshot_revision() -> None:
+def test_snapshot_revision(client: TestClient) -> None:
     before, after = [
         client.get(f"/api/cases/whatsapp-{stage}").json()
         for stage in ("before", "after")
@@ -34,7 +37,7 @@ def test_snapshot_revision() -> None:
     assert after["evidence"][-1]["source_id"] == "kl-addendum"
 
 
-def test_contracts_and_gold_references() -> None:
+def test_contracts_and_gold_references(client: TestClient) -> None:
     labels = json.loads((PROJECTS.parent / "evals" / "starter.json").read_text())
     gold = {label["case_id"]: label for label in labels}
     summaries = client.get("/api/cases").json()

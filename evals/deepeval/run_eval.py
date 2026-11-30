@@ -66,12 +66,19 @@ class CaseResult:
 
 def load_cases() -> dict[str, dict]:
     """Load public project snapshots keyed by case_id."""
-    cases: dict[str, dict] = {}
-    for path in sorted(PROJECTS_DIR.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for case in data.get("cases", []):
-            cases[case["case_id"]] = case
-    return cases
+    from scopesignal.fixtures import load_cases as load_public_cases
+
+    return {
+        key: {
+            "case_id": key,
+            "request": {"message": detail.request},
+            "evidence": [
+                {"source_id": source.source_id, "document_id": source.document_id, "text": source.excerpt}
+                for source in detail.evidence
+            ],
+        }
+        for key, detail in load_public_cases(PROJECTS_DIR).items()
+    }
 
 
 def load_golden() -> list[dict]:

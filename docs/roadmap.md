@@ -1,6 +1,6 @@
 # Target milestones
 
-Weeks indicate targets. Advance each step when its criterion is observable.
+Use [checkpoints](checkpoints.md) for the current implementation status. Weeks below describe the original targets. Advance each step when its criterion is observable.
 
 | Target | Milestone | Depends on | Acceptance criterion |
 | --- | --- | --- | --- |

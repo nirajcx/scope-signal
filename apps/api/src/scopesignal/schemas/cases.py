@@ -53,3 +53,12 @@ class CaseDetail(CaseSummary):
 
 class Health(Record):
     status: Literal["ok"] = "ok"
+    services: dict[str, str] = Field(default_factory=dict)
+
+
+class TriageResult(Record):
+    case_id: Id
+    model: Text
+    decision: Literal["included", "bug", "needs_estimate", "clarify"]
+    cited_source_ids: list[Id]
+    rationale: Text

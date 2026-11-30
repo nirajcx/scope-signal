@@ -19,3 +19,22 @@ jobs:
           node-version: '24.18.1'
       - run: npm --prefix apps/web ci --no-audit --no-fund
       - run: make web-check
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: cp .env.example .env
+      - run: docker compose up --build -d --wait
+      - run: make integration-check
+      - run: npm --prefix apps/web ci --no-audit --no-fund
+      - working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - working-directory: apps/web
+        env:
+          SCOPE_TEST_WEB_URL: http://127.0.0.1:3000
+        run: npx playwright test
+      - if: always()
+        run: docker compose down

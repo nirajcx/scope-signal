@@ -9,9 +9,9 @@ Paths below are relative to `apps/api/src/scopesignal/`.
 | File | Responsibility | Example change |
 | --- | --- | --- |
 | `main.py` | Application factory, storage selection and engine lifecycle | Register a new router |
-| `api/routes.py` | HTTP paths, request dependency and status codes | Translate a missing case into HTTP 404 |
+| `api/` | Routers for accounts, chats, demo cases and private projects, with shared dependencies | Translate a missing case into HTTP 404 |
 | `schemas/cases.py` | Pydantic contracts for validated fixture input and public responses | Add a citation field to the source schema |
-| `db/models.py` | SQLAlchemy mapping for the existing PostgreSQL table | Map a new persisted column alongside its migration |
+| `db/models.py` | SQLAlchemy mappings for workspace records | Map a new persisted column alongside its migration |
 | `db/session.py` | Engine and reusable session factory | Configure pooling for a deployment |
 | `db/seed.py` | Atomic, replayable import of validated snapshots | Import a new fixture revision |
 | `repositories/cases.py` | Case reads in fixture and PostgreSQL modes | Change how a compact summary is selected |
@@ -30,7 +30,7 @@ Compose passes libpq settings to psycopg. The API creates one engine and session
 
 The seed runs in its own process with one transaction for the batch. A successful batch commits once. A validation error or conflicting historical snapshot aborts the import. For an identical replay, the importer compares the stored payload with the input. Keep transaction ownership at the operation boundary when adding writes. Avoid commits inside repository read methods.
 
-The SQLAlchemy model maps the existing fixture_snapshots table. The initial SQL under infra/postgres initializes fresh volumes. Existing volumes need no schema change for this refactor. For the first schema change, baseline the deployed layout in Alembic, review the migration and test upgrading an existing volume before adding fields that depend on it. The current seed never creates or migrates tables.
+Migration 0001 adopts the previous schema and 0002 adds the private review tables. Alembic runs before fixture seeding. Keep DDL out of PostgreSQL API startup. Native mode uses SQLite for private workspace records. See [the private workspace flow](workspace.md) for project authorization and the revision context endpoint.
 
 ## Try retrieval preparation offline
 

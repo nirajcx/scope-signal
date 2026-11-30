@@ -9,3 +9,6 @@
 !fixtures/
 !fixtures/projects/
 !fixtures/projects/*.json
+!apps/api/alembic.ini
+!apps/api/alembic/
+!apps/api/alembic/**

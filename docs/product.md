@@ -19,4 +19,4 @@ The intended MVP captures the client’s words, identifies the authorized projec
 
 **“Could you fix the confirmation? It looks wrong.”** The proposal establishes email content, but the message gives no channel, example order or actual discrepancy. Choose clarify and ask “Which order and confirmation channel did you check, what appeared, and what did you expect?” A reproducible duplicate receipt in an acceptance ticket would provide different evidence.
 
-Today’s deliverable covers evidence inspection only. The MVP adds scoped retrieval, a cited recommendation and durable PM review. Autonomous client commitments, cross-client clause reuse and unsupervised billing are outside scope.
+Today a reviewer can submit, revise, approve or reject a cited manual recommendation in a private project. Ranked retrieval and model-generated recommendations for private requests are the next learning milestones. Autonomous client commitments, cross-client clause reuse and unsupervised billing are outside scope.

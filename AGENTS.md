@@ -1,6 +1,6 @@
 # Working in ScopeSignal
 
-This milestone is a read-only synthetic fixture explorer. Start with README.md and docs/roadmap.md. Implement the next milestone against the boundaries in docs/architecture.md.
+This workspace implements private human review alongside a public synthetic fixture explorer. Keep the AI/ML learning track separate from human authorization. Start with README.md and docs/roadmap.md. Implement the next milestone against the boundaries in docs/architecture.md.
 
 - Run from root with `make setup`, `make api` and `make web`. Before handoff run `make api-check` and `make web-check`, then exercise the changed behavior through its normal entry point.
 - Native FastAPI loads one JSON file per project. Compose seeds validated immutable snapshots into PostgreSQL and queries them per request. The Next.js server fetches compact summaries and one selected detail. Keep settings on the server and runtime dependencies local.
