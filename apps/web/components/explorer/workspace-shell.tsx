@@ -31,6 +31,7 @@ import {
 } from "@/lib/api-client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace-context";
 import { CitationChip } from "./citation-chip";
+import { VoiceInputButton } from "./voice-input";
 
 const SELECT_CLS =
   "flex h-9 w-full rounded-md border border-[#E2DDD5] bg-white px-3 text-sm text-stone-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A5F]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus-visible:ring-blue-500/40";
@@ -722,7 +723,15 @@ function WorkspaceInner() {
                           : "mr-10 border border-[#E7E2DA] bg-white dark:border-slate-800 dark:bg-[#111824]"
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{m.content}</p>
+                      <p
+                        className={`whitespace-pre-wrap ${
+                          m.role === "user"
+                            ? "!text-white"
+                            : "text-stone-900 dark:text-slate-100"
+                        }`}
+                      >
+                        {m.content}
+                      </p>
                       {m.role === "assistant" &&
                         m.citations &&
                         m.citations.length > 0 && (
@@ -748,7 +757,9 @@ function WorkspaceInner() {
                   ))}
                   {pendingUser && (
                     <div className="ml-10 rounded-xl bg-[#1E3A5F] px-4 py-3 text-sm leading-6 text-white dark:bg-[#2563EB]">
-                      <p className="whitespace-pre-wrap">{pendingUser}</p>
+                      <p className="whitespace-pre-wrap !text-white">
+                        {pendingUser}
+                      </p>
                     </div>
                   )}
                   {streamingText !== null && (
@@ -780,6 +791,12 @@ function WorkspaceInner() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   className="text-sm"
+                />
+                <VoiceInputButton
+                  currentText={draft}
+                  onTextChange={setDraft}
+                  onError={setAuthError}
+                  disabled={busy}
                 />
                 <button
                   type="submit"

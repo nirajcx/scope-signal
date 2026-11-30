@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Send, Sparkles, Trash2 } from "lucide-react";
 import { apiRequest, downloadFile, streamRequest, type Citation } from "@/lib/api-client";
 import { CitationChip } from "./citation-chip";
+import { VoiceInputButton } from "./voice-input";
 
 type ProjectChatMessage = {
   id: string;
@@ -207,7 +208,15 @@ export function ProjectChat({ projectId }: { projectId: string }) {
                     : "mr-6 border border-[#E7E2DA] bg-[#FCFBF9] text-stone-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100"
                 }`}
               >
-                <p className="whitespace-pre-wrap">{msg.content}</p>
+                <p
+                  className={`whitespace-pre-wrap ${
+                    msg.role === "user"
+                      ? "!text-white"
+                      : "text-stone-900 dark:text-slate-100"
+                  }`}
+                >
+                  {msg.content}
+                </p>
                 {msg.role === "assistant" && msg.citations.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EDE8DF] pt-2.5 dark:border-slate-800">
                     <span className="text-[11px] font-medium text-stone-500 dark:text-slate-400">
@@ -226,12 +235,12 @@ export function ProjectChat({ projectId }: { projectId: string }) {
             ))}
             {pendingUser && (
               <div className="ml-10 rounded-xl bg-[#1E3A5F] px-4 py-3 text-sm leading-relaxed text-white dark:bg-[#2563EB]">
-                <p className="whitespace-pre-wrap">{pendingUser}</p>
+                <p className="whitespace-pre-wrap !text-white">{pendingUser}</p>
               </div>
             )}
             {streamingText !== null && (
               <div className="mr-6 rounded-xl border border-[#E7E2DA] bg-[#FCFBF9] px-4 py-3 text-sm leading-relaxed text-stone-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
-                <p className="whitespace-pre-wrap">
+                <p className="whitespace-pre-wrap text-stone-900 dark:text-slate-100">
                   {streamingText || "Thinking…"}
                 </p>
               </div>
@@ -249,6 +258,12 @@ export function ProjectChat({ projectId }: { projectId: string }) {
           aria-label="Ask project question"
           disabled={busy}
           className="h-10 flex-1 rounded-lg border border-[#E2DDD5] bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#1E3A5F] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        />
+        <VoiceInputButton
+          currentText={question}
+          onTextChange={setQuestion}
+          onError={setError}
+          disabled={busy}
         />
         <button
           type="submit"

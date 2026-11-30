@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
@@ -231,3 +233,56 @@ def test_upload_embedding_progress_and_project_chat(monkeypatch) -> None:
         assert '"type": "token"' in sidebar_stream.text
         assert '"type": "done"' in sidebar_stream.text
         assert '"filename": "scope.txt"' in sidebar_stream.text
+
+
+def test_audio_transcribe_endpoint(monkeypatch) -> None:
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    sample_b64 = base64.b64encode(b"fake-webm-bytes").decode("ascii")
+
+    with TestClient(create_app()) as client:
+        assert (
+            client.post(
+                "/api/audio/transcribe", json={"audio_base64": sample_b64}
+            ).status_code
+            == 401
+        )
+        owner = _signup(client, "voice-owner@example.test")
+        assert (
+            client.post(
+                "/api/audio/transcribe",
+                json={"audio_base64": sample_b64},
+                headers=owner,
+            ).status_code
+            == 503
+        )
+
+        monkeypatch.setenv("GROQ_API_KEY", "test-key")
+
+        class _FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, str]:
+                return {"text": "Is WhatsApp included in phase 1?"}
+
+        class _FakeClient:
+            def __init__(self, *args, **kwargs) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args) -> None:
+                return None
+
+            def post(self, *args, **kwargs):
+                return _FakeResponse()
+
+        monkeypatch.setattr("scopesignal.api.audio.httpx.Client", _FakeClient)
+        resp = client.post(
+            "/api/audio/transcribe",
+            json={"audio_base64": sample_b64, "filename": "voice.webm"},
+            headers=owner,
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {"text": "Is WhatsApp included in phase 1?"}
