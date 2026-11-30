@@ -1,0 +1,60 @@
+[
+  {
+    "case_id": "whatsapp-before",
+    "expected_decision": "needs_estimate",
+    "required_evidence_ids": [
+      "kl-p-channels",
+      "kl-notes"
+    ],
+    "rationale": "The signed channel exclusion applies. Discussion defers WhatsApp."
+  },
+  {
+    "case_id": "whatsapp-after",
+    "expected_decision": "included",
+    "required_evidence_ids": [
+      "kl-addendum"
+    ],
+    "rationale": "The signed amendment covers this specific template."
+  },
+  {
+    "case_id": "email-receipt",
+    "expected_decision": "included",
+    "required_evidence_ids": [
+      "kl-p-email"
+    ],
+    "rationale": "The signed email clause includes itemization."
+  },
+  {
+    "case_id": "sms-receipt",
+    "expected_decision": "needs_estimate",
+    "required_evidence_ids": [
+      "kl-p-channels"
+    ],
+    "rationale": "SMS is an additional channel."
+  },
+  {
+    "case_id": "duplicate-email",
+    "expected_decision": "bug",
+    "required_evidence_ids": [
+      "kl-ticket",
+      "kl-p-email"
+    ],
+    "rationale": "QA reproduced a regression against accepted behavior."
+  },
+  {
+    "case_id": "confirmation-change",
+    "expected_decision": "clarify",
+    "required_evidence_ids": [
+      "kl-p-email"
+    ],
+    "rationale": "Ask which channel, order, and expected content differ from the observed result."
+  },
+  {
+    "case_id": "birch-whatsapp",
+    "expected_decision": "included",
+    "required_evidence_ids": [
+      "bf-p-channel"
+    ],
+    "rationale": "The pilot expressly includes this template."
+  }
+]

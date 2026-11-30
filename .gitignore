@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local workspace and runtime output
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+.env.*
+!.env.example
+*.sqlite*
+*.db
+.DS_Store
+.idea/
+.vscode/
+.traces/
+
+# Frontend source shares its directory name with Python installation output.
+!apps/web/lib/

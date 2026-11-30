@@ -1,0 +1,77 @@
+[
+  {
+    "case_id": "readable-dark-mode",
+    "title": "Client asks for Dark Mode (Out of Scope -> Needs Estimate)",
+    "request_message": "Hi team! Our leadership really wants a dark mode toggle across the entire dashboard before Friday's demo. Can you add that?",
+    "evidence": [
+      {
+        "source_id": "sow-ui-theme",
+        "document_id": "Signed SOW v1.0",
+        "text": "Section 3.2 (UI & Styling): The portal will be delivered in the brand's primary light theme. Additional themes, including dark mode, are excluded from this phase and require a separate change order."
+      },
+      {
+        "source_id": "kickoff-notes",
+        "document_id": "Kickoff Call Notes",
+        "text": "Client mentioned they might want dark mode in Q3, but agreed to stick with the light theme for the initial launch."
+      }
+    ],
+    "expected_decision": "needs_estimate",
+    "required_evidence_ids": ["sow-ui-theme"],
+    "rationale": "The signed SOW explicitly excludes dark mode and requires a separate change order."
+  },
+  {
+    "case_id": "readable-csv-crash",
+    "title": "CSV Export crashes on special characters (Regression -> Bug)",
+    "request_message": "When we export the monthly invoice report to CSV, any customer name with a comma breaks the columns and crashes the download.",
+    "evidence": [
+      {
+        "source_id": "sow-reporting",
+        "document_id": "Signed SOW v1.0",
+        "text": "Section 4.1 (Reporting): Users must be able to export monthly invoice reports as valid RFC-4180 CSV files."
+      },
+      {
+        "source_id": "qa-ticket-104",
+        "document_id": "QA Bug Report #104",
+        "text": "Reproduced on staging: unescaped commas in customer_name corrupt the CSV export and trigger a 500 error."
+      }
+    ],
+    "expected_decision": "bug",
+    "required_evidence_ids": ["sow-reporting", "qa-ticket-104"],
+    "rationale": "Valid CSV export is in scope per the SOW, and QA reproduced a 500 error regression."
+  },
+  {
+    "case_id": "readable-sso-addendum",
+    "title": "Google SSO login requested (Covered by Amendment -> Included)",
+    "request_message": "Can we enable 'Sign in with Google' for our internal staff accounts this sprint?",
+    "evidence": [
+      {
+        "source_id": "sow-auth-v1",
+        "document_id": "Signed SOW v1.0",
+        "text": "Section 2.1 (Authentication): Email and password login is included."
+      },
+      {
+        "source_id": "amendment-sso",
+        "document_id": "Signed Amendment #2",
+        "text": "Amendment #2 adds Google Workspace SSO for internal staff accounts to the current sprint deliverables at no extra cost."
+      }
+    ],
+    "expected_decision": "included",
+    "required_evidence_ids": ["amendment-sso"],
+    "rationale": "Signed Amendment #2 explicitly includes Google Workspace SSO in the current sprint."
+  },
+  {
+    "case_id": "readable-vague-slow",
+    "title": "Vague 'app feels slow' message (Missing details -> Clarify)",
+    "request_message": "Hey, the app feels really slow today. Can you guys fix it?",
+    "evidence": [
+      {
+        "source_id": "sow-sla",
+        "document_id": "Signed SOW v1.0",
+        "text": "Section 6.1 (Performance): Core dashboard pages should load within 2 seconds under normal load."
+      }
+    ],
+    "expected_decision": "clarify",
+    "required_evidence_ids": ["sow-sla"],
+    "rationale": "The request does not specify which page, action, or user flow is slow or how it compares to the 2-second target."
+  }
+]

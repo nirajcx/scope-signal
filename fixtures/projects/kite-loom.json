@@ -1,0 +1,132 @@
+{
+  "project_id": "kite-loom",
+  "project_name": "Kite & Loom",
+  "sources": [
+    {
+      "source_id": "kl-p-email",
+      "document_id": "kl-proposal",
+      "title": "Checkout implementation proposal",
+      "source_type": "proposal",
+      "version": "1.0",
+      "status": "signed",
+      "reference": "§ 3.1",
+      "applicability": "Kite & Loom · checkout phase one",
+      "excerpt": "Send one email order confirmation after each successful checkout. The message includes the order number and itemized receipt."
+    },
+    {
+      "source_id": "kl-p-channels",
+      "document_id": "kl-proposal",
+      "title": "Checkout implementation proposal",
+      "source_type": "proposal",
+      "version": "1.0",
+      "status": "signed",
+      "reference": "§ 3.2",
+      "applicability": "Kite & Loom · checkout phase one",
+      "excerpt": "Additional confirmation channels require a separate estimate."
+    },
+    {
+      "source_id": "kl-notes",
+      "document_id": "kl-discovery",
+      "title": "Checkout planning notes",
+      "source_type": "meeting_notes",
+      "version": "1.0",
+      "status": "recorded",
+      "reference": "Item 4",
+      "applicability": "Kite & Loom · checkout phase one",
+      "excerpt": "Discussed WhatsApp for phase two. The team will revisit cost and timing after launch."
+    },
+    {
+      "source_id": "kl-ticket",
+      "document_id": "kl-delivery-118",
+      "title": "Confirmation acceptance check",
+      "source_type": "delivery_ticket",
+      "version": "1.0",
+      "status": "verified",
+      "reference": "KL-118 · QA retest",
+      "applicability": "Kite & Loom · checkout phase one",
+      "excerpt": "Acceptance run passed with one email per paid order. On the subsequent release, QA reproduced two email receipts for a single payment."
+    },
+    {
+      "source_id": "kl-addendum",
+      "document_id": "kl-change-01",
+      "title": "Messaging addendum",
+      "source_type": "addendum",
+      "version": "1.0",
+      "status": "signed",
+      "reference": "§ 1 · amends proposal § 3.2",
+      "applicability": "Kite & Loom · checkout phase one",
+      "excerpt": "Phase one now includes one WhatsApp order confirmation template triggered after successful checkout. All other additional channels remain separately estimated."
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "whatsapp-before",
+      "request_id": "kl-r05",
+      "snapshot_id": "kl-r05-v1",
+      "title": "WhatsApp confirmation",
+      "request": "Can we send a WhatsApp confirmation when an order goes through?",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-p-channels",
+        "kl-notes"
+      ]
+    },
+    {
+      "case_id": "whatsapp-after",
+      "request_id": "kl-r05",
+      "snapshot_id": "kl-r05-v2",
+      "title": "WhatsApp confirmation",
+      "request": "Can we send a WhatsApp confirmation when an order goes through?",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-p-channels",
+        "kl-notes",
+        "kl-addendum"
+      ]
+    },
+    {
+      "case_id": "email-receipt",
+      "request_id": "kl-r01",
+      "snapshot_id": "kl-r01-v1",
+      "title": "Itemized receipt",
+      "request": "Please include the itemized receipt in the confirmation email.",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-p-channels"
+      ]
+    },
+    {
+      "case_id": "sms-receipt",
+      "request_id": "kl-r02",
+      "snapshot_id": "kl-r02-v1",
+      "title": "SMS receipts",
+      "request": "Please send customers an SMS after payment.",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-p-channels"
+      ]
+    },
+    {
+      "case_id": "duplicate-email",
+      "request_id": "kl-r03",
+      "snapshot_id": "kl-r03-v1",
+      "title": "Duplicate confirmation",
+      "request": "A customer says they got two receipts for one payment. Can you fix it?",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-ticket"
+      ]
+    },
+    {
+      "case_id": "confirmation-change",
+      "request_id": "kl-r04",
+      "snapshot_id": "kl-r04-v1",
+      "title": "Confirmation change",
+      "request": "Could you fix the confirmation? It looks wrong.",
+      "evidence_ids": [
+        "kl-p-email",
+        "kl-p-channels"
+      ]
+    }
+  ]
+}

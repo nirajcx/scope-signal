@@ -1,0 +1,58 @@
+name: scopesignal
+x-api-image: &api-image
+  image: scopesignal-api:local
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+x-db-client: &db-client
+  PGHOST: db
+  PGPORT: 5432
+  PGDATABASE: ${POSTGRES_DB:-scopesignal}
+  PGUSER: ${POSTGRES_USER:-admin}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  PGCONNECT_TIMEOUT: 5
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-scopesignal}
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/001-bootstrap.sql:/docker-entrypoint-initdb.d/001-bootstrap.sql:ro
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  seed:
+    <<: *api-image
+    environment: *db-client
+    command: ["python", "-m", "scopesignal.db.seed"]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *api-image
+    environment:
+      <<: *db-client
+      SCOPESIGNAL_STORAGE: postgres
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build: ./apps/web
+    environment:
+      SCOPESIGNAL_API_URL: http://api:8000
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  pgdata:

@@ -1,0 +1,29 @@
+{
+  "project_id": "birch-ferry",
+  "project_name": "Birch Ferry",
+  "sources": [
+    {
+      "source_id": "bf-p-channel",
+      "document_id": "bf-proposal",
+      "title": "Order messaging proposal",
+      "source_type": "proposal",
+      "version": "1.0",
+      "status": "signed",
+      "reference": "§ 3.2",
+      "applicability": "Birch Ferry · pilot checkout",
+      "excerpt": "Phase one includes one WhatsApp confirmation template. Additional channels require a separate estimate."
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "birch-whatsapp",
+      "request_id": "bf-r01",
+      "snapshot_id": "bf-r01-v1",
+      "title": "Pilot confirmations",
+      "request": "Can we send a WhatsApp confirmation when an order goes through?",
+      "evidence_ids": [
+        "bf-p-channel"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+**
+!apps/
+!apps/api/
+!apps/api/pyproject.toml
+!apps/api/uv.lock
+!apps/api/src/
+!apps/api/src/**
+**/__pycache__/
+!fixtures/
+!fixtures/projects/
+!fixtures/projects/*.json
