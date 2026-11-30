@@ -4,7 +4,7 @@ ScopeSignal is an evidence-first copilot for freelancers, agencies and project m
 
 ## Working today
 
-The signed-in workspace supports private projects, reviewer membership, versioned source excerpts, manual recommendations, revision history and approval-driven tasks. A separate fixture explorer demonstrates seven synthetic snapshots. Redis/Celery archives evidence to S3-compatible storage. Optional webhook delivery connects approved tasks to an idempotent receiver. Ranked retrieval, embeddings and model experiments are the learning track.
+The signed-in workspace supports private projects, reviewer membership, versioned source excerpts, manual recommendations, revision history and approval-driven tasks. The Evidence tab stores original project files. Seven synthetic snapshots remain available through the demo API. Redis/Celery archives manually entered excerpts to S3-compatible storage. Optional webhook delivery connects approved tasks to an idempotent receiver. Ranked retrieval, embeddings and model experiments are the learning track.
 
 Start with the [workspace walkthrough and RAG handoff](docs/workspace.md) and [checkpoint tracker](docs/checkpoints.md).
 
@@ -17,7 +17,7 @@ cp -n .env.example .env
 docker compose up -d --build
 ```
 
-Open the [fixture explorer](http://127.0.0.1:3000). Compose runs the shadcn/ui web app, FastAPI and PostgreSQL 17 with pgvector. A one-shot seed imports public snapshots into the database. The local database login is `admin` / `admin123` for database `scopesignal`. Run `make docker-check` for the integration check and `docker compose down` to stop the stack while retaining data. See the [local development guide](docs/local-development.md) for all variables, SQL examples and troubleshooting.
+Open the [workspace](http://127.0.0.1:3000). Compose runs the shadcn/ui web app, FastAPI and PostgreSQL 17 with pgvector. A one-shot seed imports public snapshots into the database. The local database login is `admin` / `admin123` for database `scopesignal`. Run `make docker-check` for the integration check and `docker compose down` to stop the stack while retaining data. See the [local development guide](docs/local-development.md) for all variables, SQL examples and troubleshooting.
 
 ## Native fixture development
 
@@ -34,14 +34,14 @@ In a second terminal at the repository root:
 make web
 ```
 
-Open the [fixture explorer](http://127.0.0.1:3000). The [health endpoint](http://127.0.0.1:8000/health) and [case list](http://127.0.0.1:8000/api/cases) are available directly. To use another API host, set `SCOPESIGNAL_API_URL` in `apps/web/.env.local` and restart the web process. Next.js reads this setting on the server. The Make targets disable Next.js telemetry.
+Open the [workspace](http://127.0.0.1:3000). The [health endpoint](http://127.0.0.1:8000/health) and [case list](http://127.0.0.1:8000/api/cases) are available directly. To use another API host, set `SCOPESIGNAL_API_URL` in `apps/web/.env.local` and restart the web process. Next.js reads this setting on the server. The Make targets disable Next.js telemetry.
 
 ## 90-second walkthrough
 
-1. Create a website account, open **Fixture Explorer** in the workspace menu, and select Kite & Loom’s WhatsApp request at snapshot `kl-r05-v1`. Read proposal § 3.2 and the planning notes. Additional channels need an estimate and WhatsApp was discussed for phase two.
-2. Select WhatsApp confirmation at `kl-r05-v2`. The message is identical. A fourth record, the signed messaging addendum, now includes one template in phase one.
-3. Select Duplicate confirmation. Compare the client’s report with the separately recorded QA reproduction in KL-118.
-4. Open Birch Ferry’s Pilot confirmations. Its similar wording comes from a different signed proposal. Inspect the [before snapshot JSON](http://127.0.0.1:8000/api/cases/whatsapp-before) to see exactly what the UI receives.
+1. Create a website account and choose **Projects → New project**.
+2. In **Evidence**, choose a PDF, scan, image, Word document or spreadsheet, then select **Upload file**. Each file can be up to 8 MiB.
+3. Download the original from **Project files**. Members of the selected project can access its files. Compose stores originals in its SeaweedFS S3 bucket. PostgreSQL holds project permissions and file metadata, and stages new bytes until the worker confirms the S3 write.
+4. To review a request manually, add a source excerpt and open **Reviews**. OCR, automatic clause extraction and AI answers are future work.
 
 ## Checks
 
@@ -55,7 +55,7 @@ Individual frontend commands are `npm --prefix apps/web run lint`, `npm --prefix
 ## Where to look
 
 - `apps/api/src/scopesignal` contains the typed contracts, fixture reader and routes. Regression checks live in `apps/api/tests`.
-- `apps/web/app` contains routing and global styles. `components/explorer` contains the case library and evidence view, `components/ui` contains shadcn/ui primitives, and `lib` contains the API reader and shared types.
+- `apps/web/app` contains routing and global styles. `components/explorer` contains project navigation, evidence uploads and the review desk, `components/ui` contains shadcn/ui primitives, and `lib` contains the API reader and shared types.
 - `compose.yaml` assembles the local stack. `infra/postgres` initializes fresh volumes and `scripts/check-compose.py` checks the live stack.
 - `fixtures/projects` holds public inputs. Only offline scoring and tests read `fixtures/evals`.
 - [User Guide](docs/user-guide.md) walks through a day-in-the-life PM story. [Product](docs/product.md) defines the four outcomes. [Architecture](docs/architecture.md) covers isolation, agents and approval transactions.

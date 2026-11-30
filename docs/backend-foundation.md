@@ -22,7 +22,7 @@ Place helper functions beside the behavior they support. For instance, duplicate
 
 ## Follow one request
 
-For `GET /api/cases/whatsapp-after`, FastAPI resolves the repository dependency first. In native fixture mode it uses the prevalidated in-memory collection. In Compose it opens a SQLAlchemy Session, looks up the case by primary key and validates the JSONB payload as a CaseDetail. The route returns the same public schema in both modes. The web app displays the request and four evidence records. Evaluation labels are available only to offline tests and scoring.
+For `GET /api/cases/whatsapp-after`, FastAPI resolves the repository dependency first. In native fixture mode it uses the prevalidated in-memory collection. In Compose it opens a SQLAlchemy Session, looks up the case by primary key and validates the JSONB payload as a CaseDetail. The route returns the same public schema in both modes. This demo API returns the request and four evidence records. Evaluation labels are available only to offline tests and scoring.
 
 ## Database lifecycle
 

@@ -31,7 +31,7 @@ const SELECT_CLS =
 
 import { ProjectDesk } from "./project-desk";
 
-function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
+function WorkspaceInner() {
   const {
     token,
     user,
@@ -64,7 +64,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
 
   const [draft, setDraft] = React.useState("");
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const [view, changeView] = React.useState<"chat" | "explorer" | "projects">(
+  const [view, changeView] = React.useState<"chat" | "projects">(
     "projects",
   );
   function setView(next: typeof view) {
@@ -200,11 +200,10 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
           <div className="max-w-md space-y-8">
             <div className="space-y-4">
               <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight text-stone-900 dark:text-slate-50">
-                Review the request. Check the signed scope.
+                Keep your project evidence together.
               </h1>
               <p className="text-[15px] leading-7 text-stone-600 dark:text-slate-400">
-                Evaluate requests against signed SOWs, amendments, and QA
-                tickets—with decisions grounded in cited source excerpts.
+                Upload agreements, scans, screenshots and spreadsheets to a private project.
               </p>
             </div>
 
@@ -216,7 +215,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
                 },
                 {
                   icon: BookOpen,
-                  label: "Exact source excerpts and revision history",
+                  label: "Original files available for download",
                 },
                 {
                   icon: Zap,
@@ -450,7 +449,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
             onClick={() => setView("projects")}
             aria-current={view === "projects" ? "page" : undefined}
           >
-            Project reviews
+            Projects
           </button>
           <button
             type="button"
@@ -463,18 +462,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             New Chat
           </button>
-          <button
-            type="button"
-            onClick={() => setView(view === "explorer" ? "chat" : "explorer")}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-              view === "explorer"
-                ? "bg-[#F2EFE9] text-[#6F4E37] dark:bg-slate-800 dark:text-[#C89B6E]"
-                : "text-stone-600 hover:bg-[#F5F2EC] hover:text-stone-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
-            }`}
-          >
-            <BookOpen className="h-4 w-4" strokeWidth={1.75} />
-            {view === "explorer" ? "Back to Chat" : "Fixture Explorer"}
-          </button>
+
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 pb-2">
@@ -608,8 +596,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
       <main className="flex flex-1 flex-col overflow-hidden">
         {view === "projects" ? (
           <ProjectDesk userId={user.user_id} />
-        ) : view === "explorer" ? (
-          <div className="flex-1 overflow-y-auto p-6">{explorer}</div>
+
         ) : (
           <>
             <div className="flex-1 overflow-y-auto p-6">
@@ -624,7 +611,7 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
                     <code className="rounded bg-[#EFE9DF] px-1.5 py-0.5 text-[11px] text-[#6F4E37] dark:bg-slate-800 dark:text-[#C89B6E]">
                       {user.tenant_id}
                     </code>
-                    . Start a conversation or open the Fixture Explorer.
+                    . Write a private note here.
                   </p>
                 </div>
               ) : (
@@ -803,10 +790,10 @@ function WorkspaceInner({ explorer }: { explorer: React.ReactNode }) {
   );
 }
 
-export function WorkspaceShell({ explorer }: { explorer: React.ReactNode }) {
+export function WorkspaceShell() {
   return (
     <WorkspaceProvider>
-      <WorkspaceInner explorer={explorer} />
+      <WorkspaceInner />
     </WorkspaceProvider>
   );
 }

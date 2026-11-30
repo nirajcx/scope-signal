@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
 test("reviewer can save evidence and approve a versioned request", async ({
@@ -23,7 +24,18 @@ test("reviewer can save evidence and approve a versioned request", async ({
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Project name").fill("Checkout pilot");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "Evidence", exact: true }).click();
+  const original = Buffer.from("%PDF-1.7\nscan\x00\xff\n%%EOF", "latin1");
+  await page.getByLabel("Choose evidence file").setInputFiles({
+    name: "Signed scan.pdf", mimeType: "application/pdf", buffer: original,
+  });
+  await page.getByRole("button", { name: "Upload file" }).click();
+  await page.getByRole("button", { name: "Download Signed scan.pdf" }).waitFor();
+  await page.reload();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Signed scan.pdf" }).click();
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toBe("Signed scan.pdf");
+  expect(await readFile((await download.path())!)).toEqual(original);
   await page.getByRole("button", { name: "Add source" }).click();
   await page.getByLabel("Document title").fill("Signed proposal");
   await page.getByLabel("Document ID").fill("scope");
@@ -52,6 +64,7 @@ test("reviewer can save evidence and approve a versioned request", async ({
     page.getByText("implementation task", { exact: false }),
   ).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: "Reviews", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Email receipt" }),
   ).toBeVisible();

@@ -10,15 +10,20 @@ from botocore.exceptions import ClientError
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from ..db.models import DocumentRow, ReviewRow, TaskRow
+from ..db.models import DocumentRow, EvidenceFile, ReviewRow, TaskRow
 
 log = logging.getLogger(__name__)
 
 
-def archive_sources(sessions: sessionmaker[Session]) -> int:
+def object_store():
     endpoint = os.environ["S3_ENDPOINT_URL"]
     bucket = os.environ["S3_BUCKET"]
     client = boto3.client("s3", endpoint_url=endpoint, region_name="us-east-1")
+    return client, bucket
+
+
+def archive_sources(sessions: sessionmaker[Session]) -> int:
+    client, bucket = object_store()
     try:
         client.head_bucket(Bucket=bucket)
     except ClientError as exc:
@@ -45,7 +50,31 @@ def archive_sources(sessions: sessionmaker[Session]) -> int:
                 ContentType="application/json",
             )
             row.archived = True
-    return len(pending)
+    with sessions() as db:
+        file_ids = list(
+            db.scalars(
+                select(EvidenceFile.id)
+                .where(EvidenceFile.content.is_not(None))
+                .order_by(EvidenceFile.uploaded_at)
+                .limit(50)
+            )
+        )
+    archived_files = 0
+    for file_id in file_ids:
+        with sessions.begin() as db:
+            original = db.get_one(EvidenceFile, file_id, with_for_update=True)
+            content = original.content
+            if content is None:
+                continue
+            client.put_object(
+                Bucket=bucket,
+                Key=original.object_key,
+                Body=content,
+                ContentType="application/octet-stream",
+            )
+            original.content = None
+            archived_files += 1
+    return len(pending) + archived_files
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

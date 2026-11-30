@@ -21,18 +21,22 @@ async function proxy(req: NextRequest, context: Context) {
   const headers = new Headers({ "Content-Type": "application/json" });
   const token = req.cookies.get(access)?.value;
   if (token) headers.set("Authorization", "Bearer " + token);
-  let body = req.method === "GET" ? undefined : await req.text();
+  const fileUpload = req.method === "POST" && /^projects\/[a-zA-Z0-9_-]+\/files$/.test(endpoint);
+  const target = new URL("/api/" + endpoint, process.env.SCOPESIGNAL_API_URL || "http://127.0.0.1:8000");
+  if (fileUpload) {
+    headers.set("Content-Type", "application/octet-stream");
+    target.searchParams.set("filename", req.nextUrl.searchParams.get("filename") || "");
+  }
+  let body = fileUpload ? req.body : req.method === "GET" ? undefined : await req.text();
   if (endpoint === "auth/refresh" || endpoint === "auth/logout")
     body = JSON.stringify({
       refresh_token: req.cookies.get(refresh)?.value || null,
     });
   try {
     const upstream = await fetch(
-      new URL(
-        "/api/" + endpoint,
-        process.env.SCOPESIGNAL_API_URL || "http://127.0.0.1:8000",
-      ),
+      target,
       {
+        ...(fileUpload ? { duplex: "half" } : {}),
         method: req.method,
         body: body || undefined,
         headers,
@@ -41,6 +45,15 @@ async function proxy(req: NextRequest, context: Context) {
         signal: AbortSignal.timeout(35000),
       },
     );
+    const disposition = upstream.headers.get("content-disposition");
+    if (upstream.ok && disposition) {
+      return new Response(upstream.body, { headers: {
+        "Content-Disposition": disposition,
+        "Content-Type": "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+      } });
+    }
     const data = await upstream.json();
     const session =
       upstream.ok &&

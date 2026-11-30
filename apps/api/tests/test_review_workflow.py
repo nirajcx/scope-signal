@@ -197,3 +197,90 @@ def test_unique_routes_and_openapi() -> None:
     ]
     assert len(pairs) == len(set(pairs))
     assert "/api/projects" in create_app().openapi()["paths"]
+
+
+def test_private_original_file_roundtrip() -> None:
+    with TestClient(create_app()) as client:
+        owner = account(client, "files@example.test")
+        outsider = account(client, "other@example.test")
+        project = client.post(
+            "/api/projects", json={"name": "Files"}, headers=owner
+        ).json()
+        url = "/api/projects/" + project["id"] + "/files"
+        content = b"%PDF-1.7\n\x00\xff\n%%EOF"
+        for ext in ("pdf", "jpg", "xlsx", "docx", "doc", "xls"):
+            response = client.post(
+                url,
+                params={"filename": "Original." + ext},
+                content=content,
+                headers=owner,
+            )
+            assert response.status_code == 201
+            item = response.json()
+            assert item["size"] == len(content)
+            path = url + "/" + item["id"]
+            assert client.get(path, headers=owner).content == content
+            assert client.get(path, headers=outsider).status_code == 404
+        assert len(client.get(url, headers=owner).json()) == 6
+        assert client.get(url, headers=outsider).status_code == 404
+        for name, body, status in [
+            ("a.exe", b"x", 415),
+            ("a.pdf", b"", 422),
+            ("a.pdf", b"x" * (8 * 1024 * 1024 + 1), 413),
+        ]:
+            assert (
+                client.post(
+                    url, params={"filename": name}, content=body, headers=owner
+                ).status_code
+                == status
+            )
+
+
+def test_archive_retry_and_private_download(monkeypatch) -> None:
+    from io import BytesIO
+    from unittest.mock import MagicMock
+
+    import pytest
+    from botocore.exceptions import EndpointConnectionError
+
+    from scopesignal.db.models import EvidenceFile
+    from scopesignal.services.dispatch import archive_sources
+
+    storage = MagicMock()
+    monkeypatch.setenv("S3_BUCKET", "test")
+    monkeypatch.setenv("S3_ENDPOINT_URL", "http://s3.invalid")
+    monkeypatch.setattr("boto3.client", lambda *args, **kwargs: storage)
+    with TestClient(create_app()) as client:
+        owner = account(client, "archive@example.test")
+        outsider = account(client, "other@example.test")
+        project = client.post(
+            "/api/projects", json={"name": "Project"}, headers=owner
+        ).json()["id"]
+        files = f"/api/projects/{project}/files"
+        content = b"original scan"
+        item = client.post(
+            files, params={"filename": "scan.pdf"}, content=content, headers=owner
+        ).json()
+        path = files + "/" + item["id"]
+        sessions = client.app.state.session_factory
+        failure = EndpointConnectionError(endpoint_url="http://s3.invalid")
+        storage.put_object.side_effect = failure
+        with pytest.raises(EndpointConnectionError):
+            archive_sources(sessions)
+        assert client.get(path, headers=owner).content == content
+        storage.put_object.side_effect = None
+        assert archive_sources(sessions) == 1
+        assert archive_sources(sessions) == 0
+        with sessions() as db:
+            assert db.get_one(EvidenceFile, item["id"]).content is None
+        assert storage.put_object.call_args.kwargs["Body"] == content
+        assert client.get(path, headers=outsider).status_code == 404
+        storage.get_object.assert_not_called()
+        storage.get_object.return_value = {"Body": BytesIO(content)}
+        assert client.get(path, headers=owner).content == content
+        assert (
+            storage.get_object.call_args.kwargs["Key"]
+            == storage.put_object.call_args.kwargs["Key"]
+        )
+        storage.get_object.side_effect = failure
+        assert client.get(path, headers=owner).status_code == 503

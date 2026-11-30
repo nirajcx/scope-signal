@@ -29,10 +29,10 @@ export interface ChatDetail extends ChatSummary {
 
 let renewal: Promise<boolean> | undefined;
 
-export async function apiRequest<T>(
+async function authorizedResponse(
   path: string,
   options: RequestInit = {},
-): Promise<T> {
+): Promise<Response> {
   const init = {
     ...options,
     headers: { "Content-Type": "application/json", ...options.headers },
@@ -50,12 +50,21 @@ export async function apiRequest<T>(
     if (await renewal) response = await fetch(path, init);
     else window.dispatchEvent(new Event("scope:logout"));
   }
-  const data = await response.json();
-  if (!response.ok)
+  if (!response.ok) {
+    const data = await response.json();
     throw new Error(
       typeof data.detail === "string"
         ? data.detail
         : "Check the fields and try again.",
     );
-  return data as T;
+  }
+  return response;
+}
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  return (await authorizedResponse(path, options)).json();
+}
+
+export async function downloadFile(path: string): Promise<Blob> {
+  return (await authorizedResponse(path)).blob();
 }

@@ -20,12 +20,12 @@ test("session renewal and a failed note send preserve the workspace", async ({
   });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Project reviews" }),
+    page.getByRole("heading", { name: "Projects" }),
   ).toBeVisible();
   await context.clearCookies({ name: "scope_access" });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Project reviews" }),
+    page.getByRole("heading", { name: "Projects" }),
   ).toBeVisible();
   const menu = page.getByRole("button", { name: "Workspace menu" });
   if (await menu.isVisible()) await menu.click();

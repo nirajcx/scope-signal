@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
 import type { Source } from "@/lib/cases";
+import { EvidenceFiles } from "./evidence-files";
 import { Card, CardContent } from "@/components/ui/card";
 
 type Project = { id: string; name: string; owner_id: string };
@@ -53,7 +54,7 @@ export function ProjectDesk({ userId }: { userId: string }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, select] = useState("");
   const [board, setBoard] = useState<Board | null>(null);
-  const [tab, setTab] = useState<Tab>("Reviews");
+  const [tab, setTab] = useState<Tab>("Evidence");
   const [editor, setEditor] = useState<Editor>(null);
   const [edit, setEdit] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
@@ -119,7 +120,7 @@ export function ProjectDesk({ userId }: { userId: string }) {
         setProjects((items) => [...items, created]);
         setBoard(null);
         select(created.id);
-        setTab("Reviews");
+        setTab("Evidence");
       } else {
         let url = base + "/members";
         let payload: object = { email: data.email };
@@ -187,10 +188,9 @@ export function ProjectDesk({ userId }: { userId: string }) {
           <BriefcaseBusiness size={24} />
         </div>
         <div>
-          <h1>Project reviews</h1>
+          <h1>Projects</h1>
           <p>
-            Decide how to handle client requests using the signed scope and
-            delivery record.
+            Choose a project to upload evidence and review client requests.
           </p>
         </div>
       </header>
@@ -225,7 +225,7 @@ export function ProjectDesk({ userId }: { userId: string }) {
       </div>
       {project && (
         <div className="desk-tabs" aria-label="Project sections">
-          {(["Reviews", "Evidence", "Tasks"] as const).map((t) => {
+          {(["Evidence", "Reviews", "Tasks"] as const).map((t) => {
             const Icon = icons[t];
             return (
               <button
@@ -465,12 +465,13 @@ export function ProjectDesk({ userId }: { userId: string }) {
         <p role="status">Loading project…</p>
       ) : (
         <>
+          {tab === "Evidence" && <EvidenceFiles key={selected} projectId={selected} />}
           <div className="desk-section">
             <h2>
               {tab === "Reviews"
                 ? "Request queue"
                 : tab === "Evidence"
-                  ? "Evidence library"
+                  ? "Source excerpts"
                   : "Approved follow-ups"}
             </h2>
             {tab !== "Tasks" && (
@@ -585,7 +586,7 @@ export function ProjectDesk({ userId }: { userId: string }) {
             ) : (
               <div className="desk-empty">
                 <FileText />
-                <h3>No evidence yet</h3>
+                <h3>No excerpts yet</h3>
                 <p>
                   Add a signed clause, meeting note or verified delivery record.
                 </p>

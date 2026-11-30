@@ -11,7 +11,7 @@
    docker compose ps -a
    ```
 
-3. Open the [explorer](http://127.0.0.1:3000). Create a website account, open **Fixture Explorer**, and in the case library, search for “WhatsApp” and select Kite & Loom snapshot `kl-r05-v1`. Read proposal § 3.2. Select `kl-r05-v2` and read the additional Messaging addendum. Both snapshots show the same client message.
+3. Open the [workspace](http://127.0.0.1:3000), create an account and project, and upload a document under **Evidence**.
 4. Run `make docker-check` to compare the live API responses with the validated public fixtures and execute a real pgvector distance query. This check runs inside the API container. It requires no host Python installation.
 5. At the end of the session run `docker compose down`. This releases the local ports and retains the database volume. Start again with the same up command.
 
@@ -31,7 +31,7 @@ Edit the root `.env` for Compose. All published ports bind to 127.0.0.1. The def
 | WEB_PORT | 3000 | Port to open in your browser |
 | SCOPESIGNAL_API_URL | http://127.0.0.1:8000 | Native Next.js server override. Compose sets http://api:8000 independently. |
 
-Sign in to the web workspace and use the navigation to open the fixture explorer. The username and password apply to PostgreSQL. To connect from a desktop SQL client use host `127.0.0.1`, the published database port, and the database name above. A shared or deployed environment needs its own credentials and access controls.
+Sign in, create a project, and open Evidence to upload original files. The username and password apply to PostgreSQL. To connect from a desktop SQL client use host `127.0.0.1`, the published database port, and the database name above. A shared or deployed environment needs its own credentials and access controls.
 
 ## Inspect the running software
 

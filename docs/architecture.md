@@ -33,7 +33,7 @@ PostgreSQL owns structured records. pgvector adds vector columns and distance op
 3. The reviewer sees the recommendation, supporting excerpts and any clarification question. A new signed addendum creates a fresh revision so the earlier conclusion remains explainable.
 4. An authorized reviewer approves or rejects the current revision. Only a committed approval can enqueue downstream work. The transaction and retry rules below preserve that boundary.
 
-For example, the first WhatsApp revision would recommend an estimate. If the PM later approves the revised included decision after reading the signed addendum, the resulting work item is an implementation task. The fixture explorer demonstrates the evidence change. Private projects implement manual revisions, human approval, local tasks and optional webhook delivery.
+For example, the first WhatsApp revision would recommend an estimate. If the PM later approves the revised included decision after reading the signed addendum, the resulting work item is an implementation task. The demo snapshots demonstrate the evidence change through the API. Project uploads enter PostgreSQL transactionally. The worker writes each original to S3 and clears the staged bytes after S3 acknowledges the write. Membership is checked on upload, listing and download. Private projects implement manual revisions, human approval, local tasks and optional webhook delivery.
 
 ## Workspace persistence
 

@@ -138,3 +138,18 @@ class TaskRow(Base):
     revision: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(Text)
     delivery: Mapped[str] = mapped_column(Text, default="pending")
+
+
+class EvidenceFile(Base):
+    __tablename__ = "evidence_files"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
+    filename: Mapped[str] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(Integer)
+    uploaded_at: Mapped[str] = mapped_column(Text)
+    content: Mapped[bytes | None] = mapped_column(deferred=True)
+
+    @property
+    def object_key(self) -> str:
+        return f"projects/{self.project_id}/originals/{self.id}"
