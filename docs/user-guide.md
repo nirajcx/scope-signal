@@ -22,6 +22,24 @@ ScopeSignal helps an agency decide what to do when a client requests work. A pro
 
 Use **New Chat** for private working notes and **Settings** to update your profile or password. Decisions, supporting evidence and approval history belong in **Project reviews**.
 
+## Menu reference
+
+| Screen or control | When to use it | Example |
+| --- | --- | --- |
+| Sign in / Create account | Register a website account once, then return with your email and password. | Maya creates her account before the first client call. |
+| Project reviews / Project selector | Open the review desk and select the client project. | Maya selects Checkout pilot before recording its agreement. |
+| New project / Add reviewer | Create a private project. The owner can add a registered teammate by email. | Maya adds Ravi so he can inspect the evidence and resolve a review. |
+| Evidence / Add source | Enter a proposal, addendum, meeting note or delivery ticket. Paste or import plain text and record its document ID, version, status, reference and applicability. | A signed addendum covers one WhatsApp template for phase one. |
+| Reviews / New request / Save revision | Record the client message, proposed outcome, supporting references and reason. | Maya proposes an estimate based on the additional-channel clause. |
+| Edit revision / Revision history and cited evidence | Revise a pending proposal and inspect the original excerpts behind earlier decisions. | Ravi compares the earlier proposal with the new addendum. |
+| Approve revision / Reject | Resolve the current pending revision. Approval creates a typed follow-up. Rejection closes the proposal without creating work. | Ravi approves the single template covered by the addendum. |
+| Tasks / Approved follow-ups | Inspect the task type and delivery label. | “Available locally” means the task is visible in the workspace. “Integration delivered” records a successful integration delivery. |
+| Fixture Explorer / Case library | Search sample cases by title, project or snapshot ID. Select a case to see its client message and source excerpts. | Compare Kite & Loom's WhatsApp snapshots before and after the amendment. |
+| New Chat / Send / Recent Chats | Save personal notes, reopen a thread, rename it with the pencil or remove it with the trash icon. | Maya records “Ask the client which template language they need.” |
+| Back to Chat | Return from the example explorer to the notes view. | Maya returns to her call notes after comparing cases. |
+| Admin Settings | Edit your profile or change your password. Project owners manage reviewers inside the project desk. | Ravi uses his current password to set a new one. |
+| Workspace menu / Toggle theme / Log out | On a phone, open the workspace menu for navigation. Switch the display theme or end the website session. | Maya opens the menu on her phone to switch from notes to project reviews. |
+
 ## How the services cooperate
 
 The Next.js UI sends signed-in requests through its same-origin API proxy. FastAPI checks the session and project membership and reads or writes PostgreSQL. Approval and local task creation share one transaction. Redis brokers scheduled Celery work, including archiving committed evidence to the S3-compatible SeaweedFS service. If an n8n receiver is configured, the worker can also deliver approved tasks. Validate the receiver's duplicate protection before enabling it for a pilot.
