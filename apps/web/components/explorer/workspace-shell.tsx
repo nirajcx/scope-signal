@@ -23,8 +23,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScopeSignalLogo } from "@/components/ui/logo";
-import { type Gender } from "@/lib/api-client";
+import {
+  apiRequest,
+  downloadFile,
+  type Citation,
+  type Gender,
+} from "@/lib/api-client";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace-context";
+import { CitationChip } from "./citation-chip";
 
 const SELECT_CLS =
   "flex h-9 w-full rounded-md border border-[#E2DDD5] bg-white px-3 text-sm text-stone-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A5F]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus-visible:ring-blue-500/40";
@@ -46,7 +52,7 @@ function WorkspaceInner() {
     selectChat,
     renameChat,
     deleteChat,
-    sendMessage,
+    sendAiMessage,
     updateProfile,
     changePassword,
   } = useWorkspace();
@@ -63,7 +69,29 @@ function WorkspaceInner() {
   const [age, setAge] = React.useState("25");
 
   const [draft, setDraft] = React.useState("");
+  const [chatProjects, setChatProjects] = React.useState<
+    { id: string; name: string }[]
+  >([]);
+  const [chatProjectId, setChatProjectId] = React.useState<string>("");
+  const [temperature, setTemperature] = React.useState(0.1);
+  const [pendingUser, setPendingUser] = React.useState<string | null>(null);
+  const [streamingText, setStreamingText] = React.useState<string | null>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!token) return;
+    let active = true;
+    apiRequest<{ id: string; name: string }[]>("/api/projects")
+      .then((items) => {
+        if (active) {
+          setChatProjects(items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token]);
   const [view, changeView] = React.useState<"chat" | "projects">(
     "projects",
   );
@@ -120,19 +148,49 @@ function WorkspaceInner() {
   async function handleSendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.trim()) return;
-    const text = draft;
+    const text = draft.trim();
     if (busy) return;
     setBusy(true);
     setAuthError(null);
+    setPendingUser(text);
+    setStreamingText("");
+    setDraft("");
     try {
-      await sendMessage(text);
-      setDraft("");
+      await sendAiMessage(text, {
+        projectId: chatProjectId || null,
+        temperature,
+        onToken: (tok) => setStreamingText((prev) => (prev ?? "") + tok),
+      });
     } catch (err) {
+      setDraft(text);
       setAuthError(
-        err instanceof Error ? err.message : "Message could not be saved.",
+        err instanceof Error ? err.message : "Message could not be sent.",
       );
     } finally {
+      setPendingUser(null);
+      setStreamingText(null);
       setBusy(false);
+    }
+  }
+
+  async function handleDownloadChatCitation(
+    projectId: string | null | undefined,
+    citation: Citation,
+  ) {
+    const pid = projectId || chatProjectId;
+    if (!pid || !citation.file_id) return;
+    try {
+      const blob = await downloadFile(
+        `/api/projects/${pid}/files/${citation.file_id}`,
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = citation.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Download failed.");
     }
   }
 
@@ -599,24 +657,63 @@ function WorkspaceInner() {
 
         ) : (
           <>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE8DF] bg-white px-6 py-2.5 dark:border-slate-800 dark:bg-[#111824]">
+              <label className="flex items-center gap-2 text-xs text-stone-600 dark:text-slate-300">
+                <span>Project</span>
+                <select
+                  value={chatProjectId}
+                  onChange={(e) => setChatProjectId(e.target.value)}
+                  disabled={busy}
+                  aria-label="Chat project context"
+                  className="h-8 rounded-md border border-[#E2DDD5] bg-white px-2 text-xs text-stone-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  <option value="">General (No project)</option>
+                  {chatProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 rounded-lg border border-[#E2DDD5] bg-[#FAF8F5] px-2.5 py-1 text-xs text-stone-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                <span>Temp</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  value={temperature}
+                  disabled={busy}
+                  aria-label="Temperature"
+                  onChange={(e) => setTemperature(Number(e.target.value))}
+                  className="h-1.5 w-20 accent-[#1E3A5F] dark:accent-blue-500"
+                />
+                <span className="w-16 text-right font-mono text-[11px]">
+                  {temperature.toFixed(1)} ·{" "}
+                  {temperature <= 0.3
+                    ? "Focused"
+                    : temperature <= 0.7
+                      ? "Balanced"
+                      : "Creative"}
+                </span>
+              </label>
+            </div>
             <div className="flex-1 overflow-y-auto p-6">
-              {!activeChat || activeChat.messages.length === 0 ? (
+              {(!activeChat || activeChat.messages.length === 0) &&
+              !pendingUser ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
                   <ScopeSignalLogo className="mb-4 h-12 w-12 shadow-md" />
                   <h2 className="text-lg font-semibold tracking-tight">
                     Welcome, {user.first_name}
                   </h2>
                   <p className="mt-1.5 max-w-sm text-[13px] leading-6 text-stone-500 dark:text-slate-400">
-                    Your workspace is isolated to tenant{" "}
-                    <code className="rounded bg-[#EFE9DF] px-1.5 py-0.5 text-[11px] text-[#6F4E37] dark:bg-slate-800 dark:text-[#C89B6E]">
-                      {user.tenant_id}
-                    </code>
-                    . Write a private note here.
+                    Ask ScopeSignal anything, or select a project above to
+                    search uploaded evidence with citations.
                   </p>
                 </div>
               ) : (
                 <div className="mx-auto max-w-2xl space-y-3">
-                  {activeChat.messages.map((m) => (
+                  {activeChat?.messages.map((m) => (
                     <div
                       key={m.message_id}
                       className={`rounded-xl px-4 py-3 text-sm leading-6 ${
@@ -625,20 +722,60 @@ function WorkspaceInner() {
                           : "mr-10 border border-[#E7E2DA] bg-white dark:border-slate-800 dark:bg-[#111824]"
                       }`}
                     >
-                      {m.content}
+                      <p className="whitespace-pre-wrap">{m.content}</p>
+                      {m.role === "assistant" &&
+                        m.citations &&
+                        m.citations.length > 0 && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#EDE8DF] pt-2.5 dark:border-slate-800">
+                            <span className="text-[11px] font-medium text-stone-500 dark:text-slate-400">
+                              Sources:
+                            </span>
+                            {m.citations.map((c) => (
+                              <CitationChip
+                                key={`${m.message_id}-${c.chunk_id}-${c.index}`}
+                                citation={c}
+                                onDownload={(item) =>
+                                  void handleDownloadChatCitation(
+                                    m.project_id,
+                                    item,
+                                  )
+                                }
+                              />
+                            ))}
+                          </div>
+                        )}
                     </div>
                   ))}
+                  {pendingUser && (
+                    <div className="ml-10 rounded-xl bg-[#1E3A5F] px-4 py-3 text-sm leading-6 text-white dark:bg-[#2563EB]">
+                      <p className="whitespace-pre-wrap">{pendingUser}</p>
+                    </div>
+                  )}
+                  {streamingText !== null && (
+                    <div className="mr-10 rounded-xl border border-[#E7E2DA] bg-white px-4 py-3 text-sm leading-6 dark:border-slate-800 dark:bg-[#111824]">
+                      <p className="whitespace-pre-wrap">
+                        {streamingText || "Thinking…"}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-            {authError && <p role="alert">{authError}</p>}
+            {authError && (
+              <p
+                role="alert"
+                className="mx-auto mb-2 max-w-2xl px-4 text-xs text-red-600 dark:text-red-400"
+              >
+                {authError}
+              </p>
+            )}
             <div className="border-t border-[#E7E2DA] bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#111824]">
               <form
                 onSubmit={handleSendMessage}
                 className="mx-auto flex max-w-2xl gap-2"
               >
                 <Input
-                  placeholder="Write a private project note…"
+                  placeholder="Ask about clauses, scope, or general questions…"
                   aria-label="Project note"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}

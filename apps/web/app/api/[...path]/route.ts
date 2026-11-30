@@ -32,6 +32,7 @@ async function proxy(req: NextRequest, context: Context) {
     body = JSON.stringify({
       refresh_token: req.cookies.get(refresh)?.value || null,
     });
+  const isStream = endpoint.endsWith("/stream");
   try {
     const upstream = await fetch(
       target,
@@ -42,7 +43,7 @@ async function proxy(req: NextRequest, context: Context) {
         headers,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(isStream ? 120000 : 35000),
       },
     );
     const disposition = upstream.headers.get("content-disposition");
@@ -53,6 +54,17 @@ async function proxy(req: NextRequest, context: Context) {
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       } });
+    }
+    const contentType = upstream.headers.get("content-type") || "";
+    if (upstream.ok && contentType.includes("text/event-stream")) {
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
     }
     const data = await upstream.json();
     const session =

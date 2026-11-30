@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import accounts, chats, evidence_files, projects, routes
+from .api import accounts, chats, evidence_files, project_chat, projects, routes
 from .db.session import create_database_engine, local_sessions, session_factory
 from .fixtures import load_cases
 from .repositories.cases import FixtureCases
@@ -40,6 +40,6 @@ def create_app() -> FastAPI:
     app.state.session_factory = local_sessions() if mode == "fixtures" else None
     if mode == "fixtures":
         app.state.fixture_cases = FixtureCases(load_cases())
-    for module in (routes, accounts, chats, projects, evidence_files):
+    for module in (routes, accounts, chats, projects, evidence_files, project_chat):
         app.include_router(module.router)
     return app

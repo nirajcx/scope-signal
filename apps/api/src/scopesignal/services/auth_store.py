@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -210,6 +211,8 @@ class AuthAndChatStore:
                     message_id=m.message_id,
                     role=m.role,  # type: ignore[arg-type]
                     content=m.content,
+                    citations=m.citations or [],
+                    project_id=m.project_id,
                     created_at=m.created_at,
                 )
                 for m in msgs
@@ -257,6 +260,51 @@ class AuthAndChatStore:
                 chat_id=chat_id,
                 role="user",
                 content=text,
+                created_at=_now_iso(),
+            )
+        )
+        if row.title == "New Chat":
+            row.title = text[:40]
+        self._session.commit()
+        return self.get_chat(user_id, chat_id)
+
+    def append_exchange(
+        self,
+        user_id: str,
+        chat_id: str,
+        user_content: str,
+        assistant_content: str,
+        *,
+        citations: list[dict[str, Any]] | None = None,
+        project_id: str | None = None,
+    ) -> ChatDetail | None:
+        row = self._session.scalar(
+            select(ChatRow).where(
+                ChatRow.chat_id == chat_id, ChatRow.user_id == user_id
+            )
+        )
+        if not row:
+            return None
+        text = user_content.strip()
+        self._session.add(
+            ChatMessageRow(
+                message_id=f"msg_{secrets.token_hex(6)}",
+                chat_id=chat_id,
+                role="user",
+                content=text,
+                citations=[],
+                project_id=project_id,
+                created_at=_now_iso(),
+            )
+        )
+        self._session.add(
+            ChatMessageRow(
+                message_id=f"msg_{secrets.token_hex(6)}",
+                chat_id=chat_id,
+                role="assistant",
+                content=assistant_content.strip(),
+                citations=citations or [],
+                project_id=project_id,
                 created_at=_now_iso(),
             )
         )

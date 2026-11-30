@@ -16,10 +16,22 @@ export interface ChatSummary {
   created_at: string;
 }
 
+export interface Citation {
+  index: number;
+  file_id: string | null;
+  filename: string;
+  chunk_id: string;
+  chunk_index: number;
+  excerpt: string;
+  score: number;
+}
+
 export interface ChatMessage {
   message_id: string;
   role: "user" | "assistant";
   content: string;
+  citations?: Citation[];
+  project_id?: string | null;
   created_at: string;
 }
 
@@ -67,4 +79,11 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
 
 export async function downloadFile(path: string): Promise<Blob> {
   return (await authorizedResponse(path)).blob();
+}
+
+export async function streamRequest(
+  path: string,
+  options: RequestInit = {},
+): Promise<Response> {
+  return authorizedResponse(path, options);
 }

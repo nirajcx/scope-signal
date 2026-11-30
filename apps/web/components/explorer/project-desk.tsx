@@ -6,12 +6,14 @@ import {
   FileText,
   GitPullRequest,
   ListChecks,
+  MessageSquare,
   Plus,
   Users,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
 import type { Source } from "@/lib/cases";
 import { EvidenceFiles } from "./evidence-files";
+import { ProjectChat } from "./project-chat";
 import { Card, CardContent } from "@/components/ui/card";
 
 type Project = { id: string; name: string; owner_id: string };
@@ -36,7 +38,7 @@ type Board = {
   sources: Source[];
   tasks: { review_id: string; kind: string; delivery: string }[];
 };
-type Tab = "Reviews" | "Evidence" | "Tasks";
+type Tab = "Reviews" | "Evidence" | "Chat" | "Tasks";
 type Editor = "project" | "source" | "review" | "member" | null;
 const decisions = {
   included: "Included",
@@ -47,6 +49,7 @@ const decisions = {
 const icons = {
   Reviews: GitPullRequest,
   Evidence: FileText,
+  Chat: MessageSquare,
   Tasks: ListChecks,
 };
 
@@ -225,7 +228,7 @@ export function ProjectDesk({ userId }: { userId: string }) {
       </div>
       {project && (
         <div className="desk-tabs" aria-label="Project sections">
-          {(["Evidence", "Reviews", "Tasks"] as const).map((t) => {
+          {(["Evidence", "Reviews", "Chat", "Tasks"] as const).map((t) => {
             const Icon = icons[t];
             return (
               <button
@@ -466,25 +469,27 @@ export function ProjectDesk({ userId }: { userId: string }) {
       ) : (
         <>
           {tab === "Evidence" && <EvidenceFiles key={selected} projectId={selected} />}
-          <div className="desk-section">
-            <h2>
-              {tab === "Reviews"
-                ? "Request queue"
-                : tab === "Evidence"
-                  ? "Source excerpts"
-                  : "Approved follow-ups"}
-            </h2>
-            {tab !== "Tasks" && (
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => open(tab === "Reviews" ? "review" : "source")}
-              >
-                <Plus size={15} />
-                {tab === "Reviews" ? "New request" : "Add source"}
-              </button>
-            )}
-          </div>
+          {tab !== "Chat" && (
+            <div className="desk-section">
+              <h2>
+                {tab === "Reviews"
+                  ? "Request queue"
+                  : tab === "Evidence"
+                    ? "Source excerpts"
+                    : "Approved follow-ups"}
+              </h2>
+              {tab !== "Tasks" && (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => open(tab === "Reviews" ? "review" : "source")}
+                >
+                  <Plus size={15} />
+                  {tab === "Reviews" ? "New request" : "Add source"}
+                </button>
+              )}
+            </div>
+          )}
           {tab === "Reviews" &&
             (board.reviews.length ? (
               board.reviews.map((r) => {
@@ -592,6 +597,9 @@ export function ProjectDesk({ userId }: { userId: string }) {
                 </p>
               </div>
             ))}
+          {tab === "Chat" && project && (
+            <ProjectChat key={project.id} projectId={project.id} />
+          )}
           {tab === "Tasks" &&
             (board.tasks.length ? (
               board.tasks.map((t) => (

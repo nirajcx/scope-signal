@@ -3,6 +3,7 @@ import os
 from celery import Celery
 
 from .db.session import create_database_engine, session_factory
+from .rag.indexing import index_evidence_file
 from .services.dispatch import archive_sources, dispatch_tasks
 
 celery_app = Celery(
@@ -43,5 +44,14 @@ def deliver() -> int:
     engine = create_database_engine()
     try:
         return dispatch_tasks(session_factory(engine), url)
+    finally:
+        engine.dispose()
+
+
+@celery_app.task(name="scopesignal.embed_file")
+def embed_file(file_id: str) -> int:
+    engine = create_database_engine()
+    try:
+        return index_evidence_file(session_factory(engine), file_id)
     finally:
         engine.dispose()

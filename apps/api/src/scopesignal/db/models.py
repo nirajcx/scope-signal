@@ -1,15 +1,43 @@
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
     CheckConstraint,
     ForeignKey,
     Integer,
     Text,
+    TypeDecorator,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class EmbeddingVector(TypeDecorator[list[float]]):
+    """Store 768-d embeddings as pgvector on PostgreSQL and JSON on SQLite."""
+
+    impl = JSON
+    cache_ok = True
+
+    def __init__(self, dimensions: int = 768) -> None:
+        super().__init__()
+        self.dimensions = dimensions
+
+    def load_dialect_impl(self, dialect: Any) -> Any:
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(Vector(self.dimensions))
+        return dialect.type_descriptor(JSON())
+
+    def process_bind_param(self, value: list[float] | None, dialect: Any) -> Any:
+        if value is None:
+            return None
+        return [float(x) for x in value]
+
+    def process_result_value(self, value: Any, dialect: Any) -> list[float] | None:
+        if value is None:
+            return None
+        return [float(x) for x in value]
 
 
 class Base(DeclarativeBase):
@@ -76,6 +104,10 @@ class ChatMessageRow(Base):
     )
     role: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, default=list, server_default="[]"
+    )
+    project_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[str] = mapped_column(Text)
 
 
@@ -149,7 +181,52 @@ class EvidenceFile(Base):
     size: Mapped[int] = mapped_column(Integer)
     uploaded_at: Mapped[str] = mapped_column(Text)
     content: Mapped[bytes | None] = mapped_column(deferred=True)
+    embedding_status: Mapped[str] = mapped_column(
+        Text, default="pending", server_default="pending"
+    )
+    embedding_progress: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    embedding_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     @property
     def object_key(self) -> str:
         return f"projects/{self.project_id}/originals/{self.id}"
+
+
+class EvidenceChunk(Base):
+    __tablename__ = "evidence_chunks"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    file_id: Mapped[str | None] = mapped_column(
+        ForeignKey("evidence_files.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    source_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    filename: Mapped[str] = mapped_column(Text)
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    embedding: Mapped[list[float] | None] = mapped_column(
+        EmbeddingVector(768), nullable=True
+    )
+    created_at: Mapped[str] = mapped_column(Text)
+
+
+class ProjectChatMessage(Base):
+    __tablename__ = "project_chat_messages"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    created_at: Mapped[str] = mapped_column(Text)

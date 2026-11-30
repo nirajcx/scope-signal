@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   apiRequest,
+  streamRequest,
   type ChatDetail,
   type ChatSummary,
   type Gender,
@@ -42,6 +43,14 @@ interface WorkspaceContextValue {
   renameChat: (chatId: string, title: string) => Promise<void>;
   deleteChat: (chatId: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
+  sendAiMessage: (
+    content: string,
+    options?: {
+      projectId?: string | null;
+      temperature?: number;
+      onToken?: (token: string) => void;
+    },
+  ) => Promise<void>;
   updateProfile: (payload: ProfilePayload) => Promise<void>;
   changePassword: (
     currentPassword: string,
@@ -203,6 +212,67 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [token, activeChat, loadChats],
   );
 
+  const sendAiMessage = React.useCallback(
+    async (
+      content: string,
+      options: {
+        projectId?: string | null;
+        temperature?: number;
+        onToken?: (token: string) => void;
+      } = {},
+    ) => {
+      if (!token || !content.trim()) return;
+      let targetId = activeChat?.chat_id;
+      if (!targetId) {
+        const created = await apiRequest<ChatDetail>("/api/chats", {
+          method: "POST",
+          body: JSON.stringify({ title: "New Chat" }),
+        });
+        targetId = created.chat_id;
+        setActiveChat(created);
+      }
+      const response = await streamRequest(`/api/chats/${targetId}/stream`, {
+        method: "POST",
+        body: JSON.stringify({
+          content: content.trim(),
+          project_id: options.projectId || null,
+          temperature: options.temperature ?? 0.1,
+        }),
+      });
+      if (!response.body) throw new Error("Streaming not supported by browser.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+        for (const evt of events) {
+          const line = evt.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          const payload = JSON.parse(line.slice(6));
+          if (payload.type === "token" && options.onToken) {
+            options.onToken(payload.content);
+          } else if (payload.type === "done" && payload.chat) {
+            finished = true;
+            setActiveChat(payload.chat);
+          } else if (payload.type === "error") {
+            throw new Error(payload.detail || "Streaming failed.");
+          }
+        }
+      }
+      if (!finished) {
+        const refreshed = await apiRequest<ChatDetail>(`/api/chats/${targetId}`);
+        setActiveChat(refreshed);
+      }
+      await loadChats();
+    },
+    [token, activeChat, loadChats],
+  );
+
   const updateProfile = React.useCallback(
     async (payload: ProfilePayload) => {
       if (!token) return;
@@ -247,6 +317,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         renameChat,
         deleteChat,
         sendMessage,
+        sendAiMessage,
         updateProfile,
         changePassword,
       }}

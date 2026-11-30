@@ -1,6 +1,6 @@
 """Schemas for tenant-isolated authentication, user profile, and chats."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -68,6 +68,8 @@ class ChatMessage(StrictModel):
     message_id: str
     role: Literal["user", "assistant"]
     content: str
+    citations: list[dict[str, Any]] = Field(default_factory=list)
+    project_id: str | None = None
     created_at: str
 
 
@@ -91,3 +93,9 @@ class RenameChatRequest(StrictModel):
 
 class AppendMessageRequest(StrictModel):
     content: str = Field(min_length=1, max_length=65536)
+
+
+class StreamChatRequest(StrictModel):
+    content: str = Field(min_length=1, max_length=65536)
+    project_id: str | None = None
+    temperature: float = Field(default=0.1, ge=0.0, le=1.0)

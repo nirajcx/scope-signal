@@ -31,7 +31,7 @@ test("session renewal and a failed note send preserve the workspace", async ({
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "New Chat", exact: true }).click();
   await page.getByLabel("Project note").fill("Check the signed amendment.");
-  await page.route("**/api/chats/*/messages", (route) =>
+  await page.route("**/api/chats/*/stream", (route) =>
     route.fulfill({ status: 503, json: { detail: "Please retry" } }),
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -41,7 +41,7 @@ test("session renewal and a failed note send preserve the workspace", async ({
   await expect(page.getByLabel("Project note")).toHaveValue(
     "Check the signed amendment.",
   );
-  await page.unroute("**/api/chats/*/messages");
+  await page.unroute("**/api/chats/*/stream");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByLabel("Project note")).toHaveValue("");
   await expect(
